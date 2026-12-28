@@ -22,10 +22,10 @@ jobs:
       - name: Stage public asset only
         run: |
           mkdir -p "$RUNNER_TEMP/marketing"
-          cp index.html "$RUNNER_TEMP/marketing/index.html"
-          grep -q 'Synthetic demonstration' index.html
+          cp index.html features.html demo.html faq.html "$RUNNER_TEMP/marketing/"
+          grep -q 'Synthetic demonstration' demo.html
           grep -q 'No purchase available yet' index.html
-          sha256sum index.html
+          sha256sum index.html features.html demo.html faq.html
       - name: Deploy existing Worker
         if: inputs.publish && github.ref == 'refs/heads/main'
         env:
@@ -38,5 +38,9 @@ jobs:
       - name: Verify production bytes
         if: inputs.publish && github.ref == 'refs/heads/main'
         run: |
-          curl --fail --silent --show-error --retry 5 --retry-delay 5 https://motordesk-singapore.motordesksg.workers.dev/ -o "$RUNNER_TEMP/live.html"
-          cmp index.html "$RUNNER_TEMP/live.html"
+          for page in index features demo faq; do
+            route="$page"
+            if [ "$page" = index ]; then route=""; fi
+            curl --fail --silent --show-error --location --retry 5 --retry-delay 5 "https://motordesk-singapore.motordesksg.workers.dev/$route" -o "$RUNNER_TEMP/live.html"
+            cmp "$page.html" "$RUNNER_TEMP/live.html"
+          done
